@@ -44,7 +44,15 @@
     { id: "S9", jenis: "Tidak valid", uraian: "I8 tidak diisi (kosong)",
       fakta: dengan({ I8: undefined }), harapan: { valid: false } },
     { id: "S10", jenis: "Tidak valid", uraian: "I1 = \"rusak_parah\" (di luar pilihan)",
-      fakta: dengan({ I1: "rusak_parah" }), harapan: { valid: false } }
+      fakta: dengan({ I1: "rusak_parah" }), harapan: { valid: false } },
+    { id: "S11", jenis: "Revisi R14–R15", uraian: "I7 = Ekstensi kurang, I8 = PATH, I9 = Port bentrok",
+      fakta: dengan({ I7: "ekstensi_kurang", I8: "path", I9: "port_bentrok" }), harapan: { valid: true, status: "K3", aturan: ["R15"] } },
+    { id: "S12", jenis: "Revisi R16", uraian: "I1 = Lambat, I2 = Panas atau berisik",
+      fakta: dengan({ I1: "lambat", I2: "panas" }), harapan: { valid: true, status: "K3", aturan: ["R16"] } },
+    { id: "S13", jenis: "Revisi R17", uraian: "I5 = RAM < 8 GB, I2 = Panas atau berisik",
+      fakta: dengan({ I5: "kurang", I2: "panas" }), harapan: { valid: true, status: "K4", aturan: ["R17"] } },
+    { id: "S14", jenis: "Revisi R18", uraian: "I3 = Bergaris, I4 = Sebagian bermasalah",
+      fakta: dengan({ I3: "bergaris", I4: "sebagian" }), harapan: { valid: true, status: "K3", aturan: ["R18"] } }
   ];
 
   // Jalankan semua skenario dan bandingkan dengan harapan.

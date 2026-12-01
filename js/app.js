@@ -743,6 +743,18 @@
 
     var html = '<div class="result-content">';
 
+    // 0. Kop Khusus Cetak (Tersembunyi di layar, tampil saat dicetak ke PDF)
+    html += '<div class="print-header-laporan">' +
+      '<div class="print-header-brand">' +
+        '<strong>KOMPAK · Laboratorium Pemrograman</strong>' +
+        '<span>Jurusan Teknik Informatika dan Komputer · UNM</span>' +
+      '</div>' +
+      '<div class="print-header-meta">' +
+        '<span>Unit: <b>' + esc(nomor || "PC Laboratorium") + '</b></span>' +
+        '<span>Tanggal: <b>' + esc(waktuTampil(sekarang)) + '</b></span>' +
+      '</div>' +
+    '</div>';
+
     // 1. Status Hero Banner
     html += '<div class="status ' + s.warna + '">' +
       '<div class="status-ikon" aria-hidden="true">' + (IKON[s.kode] || "✓") + '</div>' +
@@ -755,7 +767,7 @@
 
     // 2. Snapshot Temuan Tidak Normal (Memudahkan Laboran)
     var temuan = ringkasanTemuan(fakta);
-    html += '<div class="bagian">' +
+    html += '<div class="bagian bagian-temuan">' +
       '<h3><i class="ri-eye-line"></i> RINGKASAN TEMUAN PENGAMATAN</h3>';
     if (temuan.length) {
       html += '<div class="temuan-chips">' +
@@ -770,7 +782,7 @@
     html += '</div>';
 
     // 3. Tindakan yang Disarankan (Checklist Interaktif)
-    html += '<div class="bagian">' +
+    html += '<div class="bagian bagian-tindakan">' +
       '<div class="bagian-head-row">' +
         '<h3><i class="ri-checkbox-line"></i> TINDAKAN YANG DISARANKAN</h3>' +
         '<span class="tindakan-progress" id="tindakan-progress">0/' + h.tindakan.length + ' selesai</span>' +
@@ -799,7 +811,7 @@
     '</div>';
 
     // 5. Mengapa Status Ini? (Explainable AI)
-    html += '<div class="bagian">' +
+    html += '<div class="bagian bagian-penjelasan">' +
       '<h3><i class="ri-questionnaire-line"></i> MENGAPA STATUS INI? (ATURAN PENDUKUNG)</h3>';
     if (h.pemenang.length) {
       html += h.pemenang.map(function (r) { return kartuAturan(r, false); }).join("");
@@ -820,7 +832,7 @@
 
     // 6. Resolusi Konflik
     if (h.konflik) {
-      html += '<div class="bagian">' +
+      html += '<div class="bagian bagian-konflik">' +
         '<h3><i class="ri-shield-keyhole-line"></i> RESOLUSI KONFLIK PRIORITAS</h3>' +
         '<p class="category-desc">Aturan berikut juga terpicu, namun status <b>' + s.kode +
         '</b> diutamakan karena memiliki prioritas lebih berat (K3 › K4 › K2 › K1):</p>' +
@@ -832,7 +844,7 @@
     var siklusTerpicu = {};
     (h.jejak || []).forEach(function (j) { siklusTerpicu[j.aturan] = j.siklus; });
 
-    html += '<div class="bagian">' +
+    html += '<div class="bagian bagian-jejak">' +
       '<details class="jejak">' +
         '<summary><i class="ri-git-branch-line"></i> Lihat Jejak Penalaran Forward Chaining (' +
           h.terpicu.length + " dari " + KB.aturan.length + " aturan terpicu dalam " + h.siklus + " siklus)</summary>" +
@@ -842,6 +854,20 @@
         }), true) +
         '<p class="meta">Aturan yang terpicu menambah fakta ke memori kerja. Siklus terakhir tidak memicu aturan baru, sehingga penalaran berhenti.</p>' +
       '</details></div>';
+
+    // 8. Kolom Paraf Khusus Cetak
+    html += '<div class="print-signature-footer">' +
+      '<div class="print-sign-box">' +
+        '<span>Diperiksa oleh (Asisten Lab),</span>' +
+        '<div class="print-sign-line"></div>' +
+        '<small>Nama / NIM</small>' +
+      '</div>' +
+      '<div class="print-sign-box">' +
+        '<span>Mengetahui / Tindak Lanjut (Teknisi Lab),</span>' +
+        '<div class="print-sign-line"></div>' +
+        '<small>Nama / NIP</small>' +
+      '</div>' +
+    '</div>';
 
     html += '</div>';
 
@@ -917,21 +943,6 @@
 
     salinTeks(teks, "Ringkasan berhasil disalin ke clipboard!");
   }
-
-  // Print Handling
-  var terbukaSebelumCetak = [];
-  window.addEventListener("beforeprint", function () {
-    terbukaSebelumCetak = [];
-    $$("#hasil details").forEach(function (d) {
-      terbukaSebelumCetak.push(d.open);
-      d.open = true;
-    });
-  });
-  window.addEventListener("afterprint", function () {
-    $$("#hasil details").forEach(function (d, i) {
-      d.open = !!terbukaSebelumCetak[i];
-    });
-  });
 
   // Alur Beruntun: PC Berikutnya (Auto Increment: PC-01 -> PC-02)
   function nomorBerikutnya(t) {

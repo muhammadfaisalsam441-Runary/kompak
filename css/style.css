@@ -2231,17 +2231,149 @@ textarea.input-kontrol { resize: vertical; min-height: 68px; line-height: 1.45; 
 /* -------------------------------------------------------------------------
    14. PRINT STYLESHEET
    ------------------------------------------------------------------------- */
-@media print {
-  .app-header, .onboarding-card, .demo-quick-bar, .bar-aksi, .aksi-hasil,
-  .formulir, .app-footer, .breadcrumb-nav, .lewati, .banner-otomatis,
-  #peringatan-basi, .modal-backdrop { display: none !important; }
+.print-header-laporan,
+.print-signature-footer {
+  display: none;
+}
 
-  body { background: #ffffff !important; color: #000000 !important; font-size: 12pt; }
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 14mm 16mm;
+  }
+
+  html,
+  html[data-theme="dark"] {
+    --surface: #ffffff;
+    --surface-alt: #f8fafc;
+    --border: #cbd5e1;
+    --border-focus: #334155;
+    --text-main: #0f172a;
+    --text-body: #1e293b;
+    --text-muted: #475569;
+  }
+
+  .app-header, .page-header, .onboarding-card, .demo-quick-bar, .bar-aksi, .aksi-hasil,
+  .formulir, .app-footer, .breadcrumb-nav, .lewati, .banner-otomatis,
+  #peringatan-basi, .modal-backdrop, .toast-notice, #riwayat,
+  .bagian-penjelasan, .bagian-konflik, .bagian-jejak,
+  .tindakan-progress, .akuisisi-cepat-box { display: none !important; }
+
+  body {
+    background: #ffffff !important;
+    background-image: none !important;
+    color: #0f172a !important;
+    font-size: 11pt;
+    line-height: 1.45;
+  }
   .main-wrapper { max-width: 100% !important; padding: 0 !important; margin: 0 !important; }
   .tata { display: block !important; }
-  aside.hasil { border: none !important; box-shadow: none !important; position: static !important; max-height: none !important; }
-  .status { border: 2px solid #000000 !important; background: #ffffff !important; color: #000000 !important; }
-  .status-ikon { border: 1px solid #000000 !important; background: #ffffff !important; color: #000000 !important; }
-  .tindakan li { border: 1px solid #cccccc !important; background: #ffffff !important; }
-  .aturan-kartu, details.jejak { border: 1px solid #cccccc !important; }
+  aside.hasil {
+    border: none !important;
+    box-shadow: none !important;
+    position: static !important;
+    max-height: none !important;
+    overflow: visible !important;
+    background: #ffffff !important;
+  }
+  .result-content { padding: 0 !important; gap: 16px !important; }
+
+  .print-header-laporan {
+    display: flex !important;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 16px;
+    padding-bottom: 10px;
+    border-bottom: 2px solid #0f172a;
+    break-inside: avoid;
+  }
+  .print-header-brand strong { display: block; font-size: 13pt; font-weight: 800; color: #0f172a; }
+  .print-header-brand span { display: block; font-size: 9.5pt; color: #475569; }
+  .print-header-meta {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    text-align: right;
+    font-size: 9.5pt;
+    color: #1e293b;
+  }
+
+  .status {
+    border: 1.5px solid #0f172a !important;
+    background: #ffffff !important;
+    color: #0f172a !important;
+    padding: 14px 16px !important;
+    break-inside: avoid;
+  }
+  .status-ikon {
+    border: 1.5px solid #0f172a !important;
+    background: #ffffff !important;
+    color: #0f172a !important;
+    width: 42px !important;
+    height: 42px !important;
+    font-size: 20px !important;
+  }
+  .status h2 { font-size: 15pt !important; color: #0f172a !important; }
+  .status p, .status .mono, .status .waktu { color: #1e293b !important; opacity: 1 !important; }
+
+  .bagian { break-inside: avoid; gap: 8px !important; }
+  .bagian h3 {
+    font-size: 9.5pt !important;
+    color: #0f172a !important;
+    border-bottom: 1px solid #cbd5e1;
+    padding-bottom: 4px;
+  }
+
+  .temuan-chip {
+    border: 1px solid #64748b !important;
+    background: #ffffff !important;
+    color: #0f172a !important;
+    font-size: 10pt !important;
+    padding: 4px 9px !important;
+  }
+  .temuan-chip.parah { border: 1.5px solid #0f172a !important; }
+  .temuan-normal-box {
+    border: 1px solid #64748b !important;
+    background: #ffffff !important;
+    color: #0f172a !important;
+    font-size: 10pt !important;
+  }
+
+  .tindakan li {
+    border: 1px solid #cbd5e1 !important;
+    background: #ffffff !important;
+    break-inside: avoid;
+  }
+  .tindakan li.selesai { opacity: 1 !important; background: #f8fafc !important; }
+  .tindakan-check-label { padding: 8px 11px !important; }
+  .tindakan-box {
+    width: 16px !important;
+    height: 16px !important;
+    border: 1.5px solid #0f172a !important;
+    border-radius: 3px !important;
+    background: #ffffff !important;
+    color: #ffffff !important;
+    margin-top: 2px !important;
+  }
+  .tindakan-cb:checked + .tindakan-box {
+    background: #0f172a !important;
+    border-color: #0f172a !important;
+    color: #ffffff !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .tindakan-text { color: #0f172a !important; font-size: 10.5pt !important; font-weight: 500 !important; }
+
+  .print-signature-footer {
+    display: grid !important;
+    grid-template-columns: 1fr 1fr;
+    gap: 36px;
+    margin-top: 18px;
+    padding-top: 12px;
+    border-top: 1px dashed #cbd5e1;
+    break-inside: avoid;
+  }
+  .print-sign-box { font-size: 9.5pt; color: #1e293b; }
+  .print-sign-line { height: 48px; border-bottom: 1px solid #334155; margin-bottom: 4px; }
+  .print-sign-box small { font-size: 8.5pt; color: #475569; }
 }
