@@ -2,7 +2,7 @@
 
 Sistem pakar berbasis web untuk menentukan **kelayakan komputer laboratorium pemrograman sebelum praktikum** (VS Code, Python, C++, Java, JavaScript, dan XAMPP).
 Asisten lab mengisi 10 indikator hasil pengamatan; sistem menarik kesimpulan dengan **forward chaining**
-atas 13 aturan IF–THEN (12 aturan kesimpulan dan 1 aturan fakta antara), lalu menampilkan status, aturan pendukung, dan tindakan yang disarankan.
+atas 18 aturan IF–THEN bawaan (16 aturan kesimpulan dan 2 aturan fakta antara), menampilkan aturan pendukung dan tindakan yang disarankan, serta menyediakan **Fasilitas Kelola Pengetahuan** untuk menambah maupun memperbarui aturan langsung dari antarmuka web.
 
 Tugas Proyek Kecerdasan Buatan 2026 · Teknik Komputer UNM.
 
@@ -40,12 +40,12 @@ Tidak ada pustaka/framework pihak ketiga; seluruh logika ditulis dengan JavaScri
 
 ```
 kompak/
-├── index.html                 Halaman aplikasi (3 tab: Periksa PC, Basis pengetahuan, Pengujian)
+├── index.html                 Halaman aplikasi (4 tab: Periksa PC, Basis Pengetahuan, Kelola Pengetahuan, Pengujian)
 ├── css/style.css              Tampilan
-├── js/basis-pengetahuan.js    BASIS PENGETAHUAN: indikator, kesimpulan, 13 aturan, sumber
+├── js/basis-pengetahuan.js    BASIS PENGETAHUAN: indikator, kesimpulan, 18 aturan bawaan, sumber
 ├── js/mesin-inferensi.js      MESIN INFERENSI: validasi, forward chaining, resolusi konflik
 ├── js/skenario-uji.js         10 skenario uji sesuai proposal + fungsi pembanding hasil
-├── js/app.js                  Antarmuka (menghubungkan formulir dengan mesin inferensi)
+├── js/app.js                  Antarmuka & Fasilitas Akuisisi/Update Pengetahuan (localStorage, ekspor JS/JSON)
 ├── uji-node.js                Menjalankan pengujian dari terminal
 └── README.md
 ```
@@ -110,6 +110,11 @@ Basis pengetahuan dipisah dari mesin inferensi: untuk menambah atau mengubah atu
 | R11 | I2 = Panas/berisik OR I3 = Bergaris OR I4 = Sebagian | K2 |
 | R12 | Semua indikator normal (XAMPP boleh tidak dipakai atau berjalan) | K1 |
 | R13 | I5 = Kurang OR I6 = Peringatan | SPEK = kurang (fakta antara) |
+| R14 | I7 = Ekstensi kurang AND I8 = PATH | KONFIG_SW = belum_siap (fakta antara) |
+| R15 | KONFIG_SW = belum_siap AND I9 = Port bentrok | K3 |
+| R16 | I2 = Panas/berisik AND I1 = Lambat | K3 |
+| R17 | SPEK = kurang AND I2 = Panas/berisik | K4 |
+| R18 | I3 = Bergaris AND I4 = Sebagian | K3 |
 
 ### Sumber pengetahuan
 

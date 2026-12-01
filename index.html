@@ -58,6 +58,12 @@
             </a>
           </li>
           <li>
+            <a href="#kelola" data-tab="kelola">
+              <i class="ri-edit-box-line"></i>
+              <span>Kelola Pengetahuan</span>
+            </a>
+          </li>
+          <li>
             <a href="#pengujian" data-tab="pengujian">
               <i class="ri-flask-line"></i>
               <span>Pengujian</span>
@@ -395,8 +401,8 @@
         <div class="kb-stat-card">
           <div class="kb-stat-icon indigo"><i class="ri-git-branch-line"></i></div>
           <div>
-            <div class="kb-stat-num">13 Aturan</div>
-            <div class="kb-stat-desc">R1–R12 Status · R13 Antara</div>
+            <div class="kb-stat-num" id="stat-jml-aturan">18 Aturan</div>
+            <div class="kb-stat-desc" id="sub-jml-aturan">16 Status · 2 Fakta Antara</div>
           </div>
         </div>
         <div class="kb-stat-card">
@@ -409,7 +415,7 @@
         <div class="kb-stat-card">
           <div class="kb-stat-icon amber"><i class="ri-book-mark-line"></i></div>
           <div>
-            <div class="kb-stat-num">7 Rujukan</div>
+            <div class="kb-stat-num" id="stat-jml-sumber">7 Rujukan</div>
             <div class="kb-stat-desc">Laboran &amp; Jurnal Terkini</div>
           </div>
         </div>
@@ -464,8 +470,16 @@
       <!-- Basis Aturan IF-THEN -->
       <div class="card-box">
         <div class="card-box-body">
-          <h4 class="section-subtitle-lg">13 Aturan IF–THEN (R1–R13)</h4>
-          <p class="category-desc" style="margin-bottom: 14px;">R1–R12 menghasilkan kesimpulan. R13 menghasilkan fakta antara <code>SPEK = kurang</code> yang dipakai R8 dan R9 pada siklus forward chaining berikutnya.</p>
+          <div class="test-table-header">
+            <div>
+              <h4 class="section-subtitle-lg" id="judul-daftar-aturan">18 Aturan IF–THEN (R1–R18)</h4>
+              <p class="category-desc">Mencakup aturan kesimpulan status (K1–K4) dan aturan fakta antara (<code>SPEK</code>, <code>KONFIG_SW</code>) untuk penalaran forward chaining multi-siklus.</p>
+            </div>
+            <a href="#kelola" data-tab="kelola" class="tombol sekunder btn-sm-link">
+              <i class="ri-add-circle-line"></i>
+              <span>Tambah / Update Rules</span>
+            </a>
+          </div>
           <div id="tabel-aturan"></div>
         </div>
       </div>
@@ -477,6 +491,211 @@
           <p class="category-desc" style="margin-bottom: 14px;">Akuisisi pengetahuan diperoleh dari wawancara laboran serta literatur penelitian sistem pakar:</p>
           <ol id="daftar-sumber" class="sumber"></ol>
         </div>
+      </div>
+
+    </section>
+
+    <!-- =========================================================================
+         HALAMAN 3: FASILITAS AKUISISI PENGETAHUAN & UPDATE RULES
+         ========================================================================= -->
+    <section id="tab-kelola" class="panel-tab knowledge-section" aria-labelledby="judul-halaman">
+
+      <!-- Header Akuisisi Pengetahuan -->
+      <div class="kb-acq-banner">
+        <div class="kb-acq-info">
+          <span class="kb-acq-badge"><i class="ri-database-2-line"></i> KNOWLEDGE ACQUISITION FACILITY</span>
+          <h2>Fasilitas Menambah &amp; Memperbarui Pengetahuan (Update Rules)</h2>
+          <p>Laboran atau pakar dapat menambah aturan <code>IF–THEN</code> baru, memperbarui aturan yang sudah ada, membuat fakta antara baru, serta mencatat sumber pengetahuan langsung dari antarmuka web tanpa mengubah kode mesin inferensi.</p>
+          <div class="kb-acq-status" id="status-penyimpanan-kb">Memuat status basis pengetahuan...</div>
+        </div>
+        <div class="kb-acq-actions">
+          <button type="button" class="tombol sekunder" id="btn-unduh-kb-js" title="Unduh berkas basis-pengetahuan.js terbaru untuk disimpan permanen ke folder proyek">
+            <i class="ri-download-2-line"></i>
+            <span>Unduh basis-pengetahuan.js</span>
+          </button>
+          <button type="button" class="tombol sekunder" id="btn-ekspor-kb-json" title="Ekspor seluruh aturan dan sumber ke berkas JSON">
+            <i class="ri-file-copy-line"></i>
+            <span>Ekspor JSON</span>
+          </button>
+          <button type="button" class="tombol sekunder" id="btn-impor-kb-json" title="Impor aturan dari berkas JSON">
+            <i class="ri-add-box-line"></i>
+            <span>Impor JSON</span>
+          </button>
+          <input type="file" id="input-impor-kb" accept=".json,application/json" hidden>
+          <button type="button" class="tombol ghost" id="btn-reset-kb" title="Kembalikan seluruh aturan dan sumber ke bawaan awal">
+            <i class="ri-refresh-line"></i>
+            <span>Reset Bawaan</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="kelola-grid">
+
+        <!-- KOLOM KIRI: FORM BUILDER ATURAN IF-THEN -->
+        <div class="card-box kelola-form-card" id="panel-form-aturan">
+          <div class="card-box-body">
+            <div class="kelola-form-head">
+              <div>
+                <span class="badge-mode-aturan" id="mode-form-aturan">TAMBAH ATURAN BARU</span>
+                <h3 class="section-subtitle-lg" id="judul-form-aturan">Penyusun Aturan IF–THEN (<span id="kode-aturan-aktif">R19</span>)</h3>
+              </div>
+              <button type="button" class="btn-ghost-sm" id="btn-batal-edit" hidden>
+                <i class="ri-close-line"></i> Batal Edit
+              </button>
+            </div>
+
+            <form id="form-aturan" novalidate>
+              <!-- 1. Bagian IF -->
+              <div class="builder-block">
+                <div class="builder-block-head">
+                  <span class="builder-step-tag">IF</span>
+                  <div>
+                    <h4>Syarat Kondisi Fakta (Premis)</h4>
+                    <p>Pilih hubungan antar-syarat dan tentukan fakta indikator atau fakta antara yang memicu aturan.</p>
+                  </div>
+                </div>
+
+                <div class="field-group">
+                  <label for="jenis-logika-if">Hubungan Antar-Syarat Kondisi</label>
+                  <select id="jenis-logika-if" class="input-kontrol">
+                    <option value="semua">AND — Semua syarat di bawah harus terpenuhi</option>
+                    <option value="salahSatu">OR — Salah satu syarat di bawah terpenuhi</option>
+                    <option value="semua_normal">KHUSUS — Seluruh 10 indikator berada pada kondisi normal</option>
+                  </select>
+                </div>
+
+                <div id="wadah-syarat-dinamis">
+                  <div id="daftar-syarat-if" class="syarat-list"></div>
+                  <button type="button" class="btn-ghost-sm btn-tambah-syarat" id="btn-tambah-syarat">
+                    <i class="ri-add-line"></i> Tambah Syarat Kondisi
+                  </button>
+                </div>
+              </div>
+
+              <!-- 2. Bagian THEN -->
+              <div class="builder-block">
+                <div class="builder-block-head">
+                  <span class="builder-step-tag then">THEN</span>
+                  <div>
+                    <h4>Kesimpulan atau Fakta Antara (Konsekuen)</h4>
+                    <p>Tentukan apakah aturan ini langsung menyimpulkan status K1–K4 atau menambah fakta antara ke memori kerja.</p>
+                  </div>
+                </div>
+
+                <div class="field-group">
+                  <label for="jenis-aksi-then">Jenis Keluaran Aturan</label>
+                  <select id="jenis-aksi-then" class="input-kontrol">
+                    <option value="status">Kesimpulan Status Kelayakan (K1 / K2 / K3 / K4)</option>
+                    <option value="antara">Fakta Antara Baru (Rantai Forward Chaining Multi-Siklus)</option>
+                  </select>
+                </div>
+
+                <div id="opsi-then-status" class="field-group">
+                  <label for="pilih-maka-status">Pilih Status Kelayakan</label>
+                  <select id="pilih-maka-status" class="input-kontrol">
+                    <option value="K3">K3 — Tidak layak sementara (Prioritas 4 · Terberat)</option>
+                    <option value="K4">K4 — Tidak layak, usulkan peremajaan (Prioritas 3)</option>
+                    <option value="K2">K2 — Layak dengan catatan (Prioritas 2)</option>
+                    <option value="K1">K1 — Layak pakai (Prioritas 1)</option>
+                  </select>
+                </div>
+
+                <div id="opsi-then-antara" class="antara-grid" hidden>
+                  <div class="field-group">
+                    <label for="input-fakta-antara">Kode Fakta Antara (mis. <code>PERFORMA</code>)</label>
+                    <input type="text" id="input-fakta-antara" class="input-kontrol mono" placeholder="CONTOH: JARINGAN_LOKAL" maxlength="32">
+                  </div>
+                  <div class="field-group">
+                    <label for="input-nilai-antara">Nilai Fakta (mis. <code>terganggu</code>)</label>
+                    <input type="text" id="input-nilai-antara" class="input-kontrol mono" placeholder="contoh: bermasalah" maxlength="32">
+                  </div>
+                </div>
+              </div>
+
+              <!-- 3. Penjelasan & Tindakan -->
+              <div class="builder-block">
+                <div class="builder-block-head">
+                  <span class="builder-step-tag info"><i class="ri-book-mark-line"></i></span>
+                  <div>
+                    <h4>Alasan Pakar &amp; Rekomendasi Tindakan</h4>
+                    <p>Ditampilkan pada Fasilitas Penjelasan saat aturan ini terpicu pada pemeriksaan PC.</p>
+                  </div>
+                </div>
+
+                <div class="field-group">
+                  <label for="input-alasan-aturan">Dasar Alasan Teknis Pakar <span class="wajib-bintang">*</span></label>
+                  <input type="text" id="input-alasan-aturan" class="input-kontrol" placeholder="Contoh: Booting lambat menandakan penumpukan startup atau degradasi awal drive." required>
+                </div>
+
+                <div class="field-group" id="grup-tindakan-aturan">
+                  <label for="input-tindakan-aturan">Daftar Rekomendasi Tindakan (satu baris per tindakan)</label>
+                  <textarea id="input-tindakan-aturan" class="input-kontrol" rows="3" placeholder="Periksa aplikasi startup di Task Manager.&#10;Jadwalkan pemeliharaan drive setelah sesi praktikum."></textarea>
+                </div>
+              </div>
+
+              <!-- 4. Live Preview -->
+              <div class="rule-preview-box">
+                <div class="rule-preview-label"><i class="ri-git-branch-line"></i> Pratinjau Aturan Logika:</div>
+                <code id="pratinjau-aturan">IF ... THEN ...</code>
+              </div>
+
+              <div class="kelola-submit-row">
+                <button type="submit" class="tombol utama" id="btn-simpan-aturan">
+                  <i class="ri-check-line"></i>
+                  <span id="teks-simpan-aturan">Simpan Aturan Baru</span>
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+
+        <!-- KOLOM KANAN: DAFTAR ATURAN AKTIF & SUMBER PENGETAHUAN -->
+        <div class="kelola-list-col">
+
+          <div class="card-box">
+            <div class="card-box-body">
+              <div class="kelola-list-head">
+                <div>
+                  <h3 class="section-subtitle-lg">Daftar Aturan Aktif (<span id="jumlah-aturan-kelola">18</span>)</h3>
+                  <p class="category-desc">Klik <b>Edit</b> pada aturan mana pun untuk memperbarui kondisi, status, alasan, atau tindakannya.</p>
+                </div>
+              </div>
+
+              <div class="kelola-filter-bar">
+                <div class="filter-pills" id="filter-aturan-grup" role="group" aria-label="Filter kelompok aturan">
+                  <button type="button" class="filter-pill aktif" data-filter-aturan="semua">Semua</button>
+                  <button type="button" class="filter-pill" data-filter-aturan="K3">K3</button>
+                  <button type="button" class="filter-pill" data-filter-aturan="K4">K4</button>
+                  <button type="button" class="filter-pill" data-filter-aturan="K2">K2</button>
+                  <button type="button" class="filter-pill" data-filter-aturan="K1">K1</button>
+                  <button type="button" class="filter-pill" data-filter-aturan="antara">Fakta Antara</button>
+                  <button type="button" class="filter-pill" data-filter-aturan="kustom">Diubah / Baru</button>
+                </div>
+                <input type="search" id="pencarian-aturan" class="input-kontrol input-pencarian-aturan" placeholder="Cari kode aturan, indikator, atau alasan...">
+              </div>
+
+              <div id="daftar-kelola-aturan" class="kelola-rule-list"></div>
+            </div>
+          </div>
+
+          <!-- Akuisisi Sumber Pengetahuan -->
+          <div class="card-box">
+            <div class="card-box-body">
+              <h3 class="section-subtitle-lg">Catatan Sumber Pengetahuan &amp; Pakar</h3>
+              <p class="category-desc" style="margin-bottom: 12px;">Tambahkan dokumentasi wawancara pakar/laboran atau referensi baru yang mendasari pembaruan aturan:</p>
+              <form id="form-sumber" class="sumber-form-row">
+                <input type="text" id="input-sumber-baru" class="input-kontrol" placeholder="Contoh: Wawancara Laboran Lab Pemrograman JTIK UNM (Nov 2026) — revisi aturan termal &amp; software.">
+                <button type="submit" class="tombol sekunder">
+                  <i class="ri-add-line"></i>
+                  <span>Tambah</span>
+                </button>
+              </form>
+              <ol id="daftar-kelola-sumber" class="sumber kelola-sumber-list"></ol>
+            </div>
+          </div>
+
+        </div>
+
       </div>
 
     </section>

@@ -8,7 +8,7 @@
  * Isi:
  *   1. indikator  : 10 fakta masukan beserta pilihan nilainya
  *   2. kesimpulan : 4 status kelayakan + prioritas resolusi konflik
- *   3. aturan     : 12 aturan kesimpulan + 1 aturan fakta antara (R13)
+ *   3. aturan     : 16 aturan kesimpulan + 2 aturan fakta antara (R13, R14)
  *   4. sumber     : sumber pengetahuan
  *
  * Format kondisi aturan (bisa bersarang):
@@ -153,12 +153,59 @@
     tindakan: []
   });
 
-  // R13: fakta antara. Sengaja diletakkan setelah R8/R9 supaya terlihat bahwa
-  // R8/R9 baru bisa terpicu pada siklus berikutnya, setelah SPEK ada di memori kerja.
+  // R15–R18: pembaruan aturan kombinasi gejala (akumulasi gangguan ringan -> K3/K4).
+  // Diletakkan sebelum aturan fakta antara (R13, R14) agar rantai 2 siklus terlihat jelas di jejak inferensi.
+  aturan.push({
+    id: "R15", maka: "K3",
+    kondisi: { semua: [f("KONFIG_SW", "belum_siap"), f("I9", "port_bentrok")] },
+    alasan: "Lingkungan perangkat lunak praktikum belum terkonfigurasi menyeluruh (VS Code, PATH compiler, dan port XAMPP bermasalah sekaligus), sehingga akan menghambat jalannya kelas bila dipaksakan.",
+    tindakan: [
+      "Pindahkan praktikan sementara ke PC cadangan.",
+      "Lakukan penyiapan ulang lingkungan praktikum (ekstensi VS Code, variabel PATH, dan konfigurasi port XAMPP)."
+    ]
+  });
+
+  aturan.push({
+    id: "R16", maka: "K3",
+    kondisi: { semua: [f("I2", "panas"), f("I1", "lambat")] },
+    alasan: "Suhu casing panas/kipas berisik disertai booting lambat (> 3 menit) mengindikasikan thermal throttling yang berisiko membuat PC mati saat menjalankan kompilasi.",
+    tindakan: [
+      "Jangan dipakai praktikum terlebih dahulu; laporkan ke teknisi.",
+      "Bersihkan heatsink/kipas dan ganti pasta termal prosesor."
+    ]
+  });
+
+  aturan.push({
+    id: "R17", maka: "K4",
+    kondisi: { semua: [f("SPEK", "kurang"), f("I2", "panas")] },
+    alasan: "Spesifikasi memori/penyimpanan terbatas ditambah beban termal tinggi menandakan unit PC sudah kewalahan menjalankan kakas pemrograman modern.",
+    tindakan: [
+      "Masukkan unit ke prioritas usulan peremajaan (upgrade RAM/SSD dan peremajaan sistem pendingin)."
+    ]
+  });
+
+  aturan.push({
+    id: "R18", maka: "K3",
+    kondisi: { semua: [f("I3", "bergaris"), f("I4", "sebagian")] },
+    alasan: "Gangguan tampilan layar sekaligus kerusakan sebagian tombol keyboard/mouse secara bersamaan menyulitkan praktikan membaca dan mengetik kode.",
+    tindakan: [
+      "Tukar perifer keyboard/mouse dan periksa koneksi monitor sebelum PC digunakan kembali."
+    ]
+  });
+
+  // R13 & R14: fakta antara. Diletakkan setelah aturan pemakainya supaya terlihat bahwa
+  // R8/R9/R17 dan R15 terpicu pada siklus forward chaining berikutnya.
   aturan.push({
     id: "R13", hasilkan: f("SPEK", "kurang"),
     kondisi: { salahSatu: [f("I5", "kurang"), f("I6", "peringatan")] },
     alasan: "RAM di bawah kebutuhan atau penyimpanan mulai bermasalah berarti spesifikasi kurang.",
+    tindakan: []
+  });
+
+  aturan.push({
+    id: "R14", hasilkan: f("KONFIG_SW", "belum_siap"),
+    kondisi: { semua: [f("I7", "ekstensi_kurang"), f("I8", "path")] },
+    alasan: "Ekstensi bahasa pada VS Code belum lengkap sekaligus PATH compiler belum diatur.",
     tindakan: []
   });
 

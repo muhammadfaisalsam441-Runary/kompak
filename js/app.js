@@ -95,14 +95,40 @@
       }).join("") + "</tbody></table></div>";
   }
 
+  // Cadangan basis pengetahuan bawaan & pemulihan kustomisasi dari localStorage
+  var KUNCI_STORAGE_KB = "kompak_kb_kustom_v1";
+  var ATURAN_BAWAAN = JSON.parse(JSON.stringify(KB.aturan));
+  var SUMBER_BAWAAN = JSON.parse(JSON.stringify(KB.sumber));
+  var MAP_ATURAN_BAWAAN = {};
+  ATURAN_BAWAAN.forEach(function (r) { MAP_ATURAN_BAWAAN[r.id] = JSON.stringify(r); });
+
+  (function muatKustomisasiKB() {
+    try {
+      var raw = localStorage.getItem(KUNCI_STORAGE_KB);
+      if (!raw) return;
+      var parsed = JSON.parse(raw);
+      if (parsed && Array.isArray(parsed.aturan) && parsed.aturan.length > 0) {
+        KB.aturan = parsed.aturan;
+      }
+      if (parsed && Array.isArray(parsed.sumber) && parsed.sumber.length > 0) {
+        KB.sumber = parsed.sumber;
+      }
+    } catch (e) {}
+  })();
+
   // Nilai yang muncul pada aturan K3 diberi penanda kritis
   var nilaiParah = {};
-  KB.aturan.filter(function (r) { return r.maka === "K3"; }).forEach(function (r) {
-    (function kumpul(k) {
-      if (k.semua || k.salahSatu) (k.semua || k.salahSatu).forEach(kumpul);
-      else nilaiParah[k.fakta + ":" + k.nilai] = true;
-    })(r.kondisi);
-  });
+  function hitungNilaiParah() {
+    nilaiParah = {};
+    KB.aturan.filter(function (r) { return r.maka === "K3"; }).forEach(function (r) {
+      (function kumpul(k) {
+        if (!k) return;
+        if (k.semua || k.salahSatu) (k.semua || k.salahSatu).forEach(kumpul);
+        else if (k.fakta) nilaiParah[k.fakta + ":" + k.nilai] = true;
+      })(r.kondisi);
+    });
+  }
+  hitungNilaiParah();
 
   // ---------- Tema Terang / Gelap ----------
   var btnTema = $("#btn-tema");
@@ -228,6 +254,7 @@
     }
 
     if (nama === "pengujian") tampilkanPengujian();
+    if (nama === "basis" || nama === "kelola") segarkanTampilanKB();
   }
 
   tautanTab.forEach(function (b) {
@@ -777,7 +804,13 @@
     if (h.pemenang.length) {
       html += h.pemenang.map(function (r) { return kartuAturan(r, false); }).join("");
     } else {
-      html += '<p class="arahan">Kombinasi observasi ini belum terdefinisi pada basis pengetahuan sehingga forward chaining tidak menarik asumsi sembarangan.</p>';
+      html += '<p class="arahan">Kombinasi observasi ini belum terdefinisi pada basis pengetahuan sehingga forward chaining tidak menarik asumsi sembarangan.</p>' +
+        '<div class="akuisisi-cepat-box">' +
+          '<p><b>Akuisisi Pengetahuan:</b> Pakar/laboran dapat langsung menjadikan temuan pada kasus ini sebagai aturan baru.</p>' +
+          '<button type="button" class="tombol sekunder" data-aksi="tambah-aturan-kasus">' +
+            '<i class="ri-add-circle-line"></i><span>Tambah Aturan dari Kasus Ini</span>' +
+          '</button>' +
+        '</div>';
     }
     if (h.antara && h.antara.length) {
       html += '<p class="category-desc">Fakta antara yang diturunkan lebih dulu dan dipakai aturan lain:</p>' +
@@ -856,6 +889,7 @@
       if (jenisAksi === "cetak") window.print();
       if (jenisAksi === "berikutnya") periksaBerikutnya();
       if (jenisAksi === "salin") salinRingkasanClipboard();
+      if (jenisAksi === "tambah-aturan-kasus") bukaBuilderDariFaktaSaatIni();
     });
   }
 
@@ -1026,8 +1060,81 @@
     });
   }
 
-  // ---------- Tab Basis Pengetahuan ----------
-  (function tampilkanBasis() {
+  // ---------- Tab Basis Pengetahuan & Fasilitas Kelola Pengetahuan (Update Rules) ----------
+  var idEditAturan = null;
+  var filterAturanAktif = "semua";
+  var kataCariAturan = "";
+
+  function statusAsalAturan(r) {
+    if (!MAP_ATURAN_BAWAAN[r.id]) return "baru";
+    return MAP_ATURAN_BAWAAN[r.id] === JSON.stringify(r) ? "bawaan" : "diperbarui";
+  }
+
+  function apakahKustomisasiAktif() {
+    if (KB.aturan.length !== ATURAN_BAWAAN.length) return true;
+    if (JSON.stringify(KB.sumber) !== JSON.stringify(SUMBER_BAWAAN)) return true;
+    return KB.aturan.some(function (r) { return statusAsalAturan(r) !== "bawaan"; });
+  }
+
+  function simpanKustomisasiKB() {
+    try {
+      if (!apakahKustomisasiAktif()) {
+        localStorage.removeItem(KUNCI_STORAGE_KB);
+      } else {
+        localStorage.setItem(KUNCI_STORAGE_KB, JSON.stringify({
+          aturan: KB.aturan,
+          sumber: KB.sumber,
+          diperbaruiPada: new Date().toISOString()
+        }));
+      }
+    } catch (e) {}
+  }
+
+  function kodeAturanBerikutnya() {
+    var maks = 0;
+    KB.aturan.forEach(function (r) {
+      var m = /^R(\d+)$/i.exec(r.id);
+      if (m) {
+        var n = parseInt(m[1], 10);
+        if (n > maks) maks = n;
+      }
+    });
+    return "R" + (maks + 1);
+  }
+
+  function daftarFaktaAntaraTersedia() {
+    var map = { SPEK: ["kurang"], KONFIG_SW: ["belum_siap"] };
+    KB.aturan.forEach(function (r) {
+      if (r.hasilkan && r.hasilkan.fakta) {
+        if (!map[r.hasilkan.fakta]) map[r.hasilkan.fakta] = [];
+        if (map[r.hasilkan.fakta].indexOf(r.hasilkan.nilai) < 0) {
+          map[r.hasilkan.fakta].push(r.hasilkan.nilai);
+        }
+      }
+    });
+    return map;
+  }
+
+  function buatKondisiSemuaNormal() {
+    return {
+      semua: KB.indikator.map(function (i) {
+        var normal = i.pilihan.filter(function (p, k) { return k === 0 || p.normal; });
+        return normal.length === 1
+          ? { fakta: i.kode, nilai: normal[0].nilai }
+          : { salahSatu: normal.map(function (p) { return { fakta: i.kode, nilai: p.nilai }; }) };
+      })
+    };
+  }
+
+  function apakahKondisiSemuaNormal(r) {
+    if (r.id === "R12" && MAP_ATURAN_BAWAAN.R12) {
+      var asli = JSON.parse(MAP_ATURAN_BAWAAN.R12);
+      if (JSON.stringify(r.kondisi) === JSON.stringify(asli.kondisi)) return true;
+    }
+    return JSON.stringify(r.kondisi) === JSON.stringify(buatKondisiSemuaNormal());
+  }
+
+  function renderTabelBasis() {
     var urut = ["K1", "K2", "K4", "K3"];
     var tabelKesimpulan = $("#tabel-kesimpulan");
     if (tabelKesimpulan) {
@@ -1046,13 +1153,37 @@
         }));
     }
 
+    var jmlAntara = KB.aturan.filter(function (r) { return !!r.hasilkan; }).length;
+    var jmlStatus = KB.aturan.length - jmlAntara;
+    var statAturan = $("#stat-jml-aturan");
+    var subAturan = $("#sub-jml-aturan");
+    var statSumber = $("#stat-jml-sumber");
+    var judulDaftar = $("#judul-daftar-aturan");
+
+    if (statAturan) statAturan.textContent = KB.aturan.length + " Aturan";
+    if (subAturan) subAturan.textContent = jmlStatus + " Status · " + jmlAntara + " Fakta Antara";
+    if (statSumber) statSumber.textContent = KB.sumber.length + " Rujukan";
+    if (judulDaftar) {
+      var idAwal = KB.aturan.length ? KB.aturan[0].id : "R1";
+      var idAkhir = KB.aturan.length ? KB.aturan[KB.aturan.length - 1].id : "R1";
+      judulDaftar.textContent = KB.aturan.length + " Aturan IF–THEN (" + idAwal + "–" + idAkhir + ")";
+    }
+
     var tabelAturan = $("#tabel-aturan");
     if (tabelAturan) {
-      tabelAturan.innerHTML = tabel(["Aturan", "IF (Kondisi Fakta)", "THEN", "Dasar Alasan Teknis"],
+      tabelAturan.innerHTML = tabel(["Aturan", "IF (Kondisi Fakta)", "THEN", "Dasar Alasan Teknis", "Aksi"],
         KB.aturan.map(function (r) {
-          var jika = r.id === "R12" ? "Semua indikator bernilai normal" : MESIN.teksKondisi(r.kondisi, KB);
-          var maka = r.hasilkan ? "<code>" + esc(r.hasilkan.fakta + " = " + r.hasilkan.nilai) + "</code>" : labelStatus(KB.kesimpulan[r.maka]);
-          return ["<b>" + r.id + "</b>", "<code>" + esc(jika) + "</code>", maka, esc(r.alasan)];
+          var asal = statusAsalAturan(r);
+          var badgeAsal = asal === "baru"
+            ? ' <span class="badge-asal baru">Baru</span>'
+            : (asal === "diperbarui" ? ' <span class="badge-asal diubah">Diperbarui</span>' : "");
+          var jika = apakahKondisiSemuaNormal(r) ? "Semua indikator bernilai normal" : MESIN.teksKondisi(r.kondisi, KB);
+          var maka = r.hasilkan
+            ? '<span class="label abu"><i class="ri-git-branch-line"></i> ' + esc(r.hasilkan.fakta + " = " + r.hasilkan.nilai) + "</span>"
+            : labelStatus(KB.kesimpulan[r.maka]);
+          var tombolEdit = '<button type="button" class="btn-aksi-tabel" data-lompat-edit="' + esc(r.id) + '" title="Perbarui aturan ' + esc(r.id) + '">' +
+            '<i class="ri-edit-2-line"></i> Edit</button>';
+          return ["<b>" + esc(r.id) + "</b>" + badgeAsal, "<code>" + esc(jika) + "</code>", maka, esc(r.alasan), tombolEdit];
         }));
     }
 
@@ -1060,7 +1191,688 @@
     if (daftarSumber) {
       daftarSumber.innerHTML = KB.sumber.map(function (s) { return "<li>" + esc(s) + "</li>"; }).join("");
     }
-  })();
+  }
+
+  var tabBasisSection = $("#tab-basis");
+  if (tabBasisSection) {
+    tabBasisSection.addEventListener("click", function (e) {
+      var btn = e.target.closest("[data-lompat-edit]");
+      if (!btn) return;
+      var rid = btn.getAttribute("data-lompat-edit");
+      aktifkanTab("kelola");
+      mulaiEditAturan(rid);
+    });
+  }
+
+  // ---------- Form Builder Syarat IF ----------
+  var daftarSyaratEl = $("#daftar-syarat-if");
+  var jenisLogikaEl = $("#jenis-logika-if");
+  var wadahSyaratEl = $("#wadah-syarat-dinamis");
+  var jenisAksiThenEl = $("#jenis-aksi-then");
+  var opsiThenStatusEl = $("#opsi-then-status");
+  var opsiThenAntaraEl = $("#opsi-then-antara");
+  var pilihMakaStatusEl = $("#pilih-maka-status");
+  var inputFaktaAntaraEl = $("#input-fakta-antara");
+  var inputNilaiAntaraEl = $("#input-nilai-antara");
+  var inputAlasanEl = $("#input-alasan-aturan");
+  var inputTindakanEl = $("#input-tindakan-aturan");
+  var grupTindakanEl = $("#grup-tindakan-aturan");
+  var pratinjauEl = $("#pratinjau-aturan");
+
+  function opsiSelectFakta(terpilih) {
+    var antaraMap = daftarFaktaAntaraTersedia();
+    var html = '<optgroup label="10 Indikator Observasi (I1–I10)">';
+    KB.indikator.forEach(function (ind) {
+      html += '<option value="' + esc(ind.kode) + '"' + (ind.kode === terpilih ? " selected" : "") + ">" +
+        esc(ind.kode + " — " + ind.nama) + "</option>";
+    });
+    html += "</optgroup>";
+
+    var kunciAntara = Object.keys(antaraMap);
+    if (terpilih && !KB.indikator.some(function (i) { return i.kode === terpilih; }) && kunciAntara.indexOf(terpilih) < 0) {
+      kunciAntara.push(terpilih);
+      antaraMap[terpilih] = [""];
+    }
+    if (kunciAntara.length) {
+      html += '<optgroup label="Fakta Antara (Forward Chaining)">';
+      kunciAntara.forEach(function (fk) {
+        html += '<option value="' + esc(fk) + '"' + (fk === terpilih ? " selected" : "") + ">" +
+          esc(fk + " (Fakta Antara)") + "</option>";
+      });
+      html += "</optgroup>";
+    }
+    return html;
+  }
+
+  function isiKontrolNilaiBaris(barisEl, kodeFakta, nilaiTerpilih) {
+    var wadahNilai = barisEl.querySelector(".syarat-nilai-wrap");
+    if (!wadahNilai) return;
+    var ind = KB.indikator.filter(function (i) { return i.kode === kodeFakta; })[0];
+    if (ind) {
+      var opsiDefault = nilaiTerpilih || (ind.pilihan[1] ? ind.pilihan[1].nilai : ind.pilihan[0].nilai);
+      wadahNilai.innerHTML = '<select class="input-kontrol syarat-nilai">' +
+        ind.pilihan.map(function (p) {
+          return '<option value="' + esc(p.nilai) + '"' + (p.nilai === opsiDefault ? " selected" : "") + ">" +
+            esc(p.label) + " (" + esc(p.nilai) + ")</option>";
+        }).join("") +
+        "</select>";
+    } else {
+      var antaraMap = daftarFaktaAntaraTersedia();
+      var daftarNilai = antaraMap[kodeFakta] || [];
+      var val = nilaiTerpilih !== undefined && nilaiTerpilih !== null ? nilaiTerpilih : (daftarNilai[0] || "kurang");
+      wadahNilai.innerHTML = '<input type="text" class="input-kontrol mono syarat-nilai" value="' + esc(val) + '" placeholder="Nilai fakta">';
+    }
+  }
+
+  function tambahBarisSyarat(faktaAwal, nilaiAwal) {
+    if (!daftarSyaratEl) return;
+    var kodeFakta = faktaAwal || "I1";
+    var row = document.createElement("div");
+    row.className = "syarat-row";
+    row.innerHTML =
+      '<select class="input-kontrol syarat-fakta" aria-label="Pilih fakta indikator atau fakta antara">' +
+        opsiSelectFakta(kodeFakta) +
+      '</select>' +
+      '<span class="syarat-eq">=</span>' +
+      '<div class="syarat-nilai-wrap"></div>' +
+      '<button type="button" class="btn-icon-hapus-syarat" title="Hapus baris syarat ini" aria-label="Hapus syarat">' +
+        '<i class="ri-delete-bin-line"></i>' +
+      '</button>';
+    daftarSyaratEl.appendChild(row);
+    isiKontrolNilaiBaris(row, kodeFakta, nilaiAwal);
+    perbaruiStatusTombolHapusSyarat();
+    perbaruiPratinjauAturan();
+  }
+
+  function perbaruiStatusTombolHapusSyarat() {
+    if (!daftarSyaratEl) return;
+    var rows = $$("#daftar-syarat-if .syarat-row");
+    rows.forEach(function (r) {
+      var btn = r.querySelector(".btn-icon-hapus-syarat");
+      if (btn) btn.disabled = rows.length <= 1;
+    });
+  }
+
+  if (daftarSyaratEl) {
+    daftarSyaratEl.addEventListener("change", function (e) {
+      if (e.target.classList.contains("syarat-fakta")) {
+        var row = e.target.closest(".syarat-row");
+        if (row) isiKontrolNilaiBaris(row, e.target.value, null);
+      }
+      perbaruiPratinjauAturan();
+    });
+    daftarSyaratEl.addEventListener("input", perbaruiPratinjauAturan);
+    daftarSyaratEl.addEventListener("click", function (e) {
+      var btn = e.target.closest(".btn-icon-hapus-syarat");
+      if (!btn || btn.disabled) return;
+      var row = btn.closest(".syarat-row");
+      if (row) row.remove();
+      perbaruiStatusTombolHapusSyarat();
+      perbaruiPratinjauAturan();
+    });
+  }
+
+  var btnTambahSyarat = $("#btn-tambah-syarat");
+  if (btnTambahSyarat) {
+    btnTambahSyarat.addEventListener("click", function () {
+      var terpakai = $$("#daftar-syarat-if .syarat-fakta").map(function (el) { return el.value; });
+      var kandidat = KB.indikator.filter(function (i) { return terpakai.indexOf(i.kode) < 0; })[0];
+      tambahBarisSyarat(kandidat ? kandidat.kode : "I1", null);
+    });
+  }
+
+  function sinkronVisibilitasFormBuilder() {
+    if (wadahSyaratEl && jenisLogikaEl) {
+      wadahSyaratEl.hidden = jenisLogikaEl.value === "semua_normal";
+    }
+    if (jenisAksiThenEl && opsiThenStatusEl && opsiThenAntaraEl) {
+      var modeAntara = jenisAksiThenEl.value === "antara";
+      opsiThenStatusEl.hidden = modeAntara;
+      opsiThenAntaraEl.hidden = !modeAntara;
+      if (grupTindakanEl) grupTindakanEl.hidden = modeAntara;
+    }
+    perbaruiPratinjauAturan();
+  }
+
+  if (jenisLogikaEl) jenisLogikaEl.addEventListener("change", sinkronVisibilitasFormBuilder);
+  if (jenisAksiThenEl) jenisAksiThenEl.addEventListener("change", sinkronVisibilitasFormBuilder);
+  if (pilihMakaStatusEl) pilihMakaStatusEl.addEventListener("change", perbaruiPratinjauAturan);
+  if (inputFaktaAntaraEl) inputFaktaAntaraEl.addEventListener("input", perbaruiPratinjauAturan);
+  if (inputNilaiAntaraEl) inputNilaiAntaraEl.addEventListener("input", perbaruiPratinjauAturan);
+
+  function rakitKondisiDariForm() {
+    if (jenisLogikaEl && jenisLogikaEl.value === "semua_normal") {
+      return buatKondisiSemuaNormal();
+    }
+    var daftar = [];
+    var duplikat = {};
+    $$("#daftar-syarat-if .syarat-row").forEach(function (row) {
+      var fkEl = row.querySelector(".syarat-fakta");
+      var nlEl = row.querySelector(".syarat-nilai");
+      var fk = fkEl ? fkEl.value.trim() : "";
+      var nl = nlEl ? nlEl.value.trim() : "";
+      if (!fk || !nl) return;
+      var kunci = fk + "=" + nl;
+      if (!duplikat[kunci]) {
+        duplikat[kunci] = true;
+        daftar.push({ fakta: fk, nilai: nl });
+      }
+    });
+    if (daftar.length === 0) return null;
+    if (daftar.length === 1) return daftar[0];
+    return jenisLogikaEl && jenisLogikaEl.value === "salahSatu"
+      ? { salahSatu: daftar }
+      : { semua: daftar };
+  }
+
+  function perbaruiPratinjauAturan() {
+    if (!pratinjauEl) return;
+    var kondisi = rakitKondisiDariForm();
+    if (!kondisi) {
+      pratinjauEl.textContent = "IF (lengkapi syarat kondisi) THEN ...";
+      return;
+    }
+    var modeAntara = jenisAksiThenEl && jenisAksiThenEl.value === "antara";
+    var draf = { id: idEditAturan || kodeAturanBerikutnya(), kondisi: kondisi };
+    if (modeAntara) {
+      var fk = (inputFaktaAntaraEl && inputFaktaAntaraEl.value.trim()) || "FAKTA_BARU";
+      var nl = (inputNilaiAntaraEl && inputNilaiAntaraEl.value.trim()) || "nilai";
+      draf.hasilkan = { fakta: fk, nilai: nl };
+    } else {
+      draf.maka = (pilihMakaStatusEl && pilihMakaStatusEl.value) || "K3";
+    }
+    var teksIf = (jenisLogikaEl && jenisLogikaEl.value === "semua_normal")
+      ? "IF semua indikator normal THEN " + (draf.maka || (draf.hasilkan.fakta + " = " + draf.hasilkan.nilai))
+      : MESIN.teksAturan(draf, KB);
+    pratinjauEl.textContent = "[" + draf.id + "]  " + teksIf;
+  }
+
+  function resetFormAturanKeModeTambah(barisAwal) {
+    idEditAturan = null;
+    var kodeBaru = kodeAturanBerikutnya();
+    var modeBadge = $("#mode-form-aturan");
+    var kodeSpan = $("#kode-aturan-aktif");
+    var btnBatal = $("#btn-batal-edit");
+    var teksSimpan = $("#teks-simpan-aturan");
+
+    if (modeBadge) {
+      modeBadge.textContent = "TAMBAH ATURAN BARU";
+      modeBadge.classList.remove("sedang-edit");
+    }
+    if (kodeSpan) kodeSpan.textContent = kodeBaru;
+    if (btnBatal) btnBatal.hidden = true;
+    if (teksSimpan) teksSimpan.textContent = "Simpan Aturan Baru (" + kodeBaru + ")";
+
+    if (jenisLogikaEl) jenisLogikaEl.value = "semua";
+    if (jenisAksiThenEl) jenisAksiThenEl.value = "status";
+    if (pilihMakaStatusEl) pilihMakaStatusEl.value = "K2";
+    if (inputFaktaAntaraEl) inputFaktaAntaraEl.value = "";
+    if (inputNilaiAntaraEl) inputNilaiAntaraEl.value = "";
+    if (inputAlasanEl) inputAlasanEl.value = "";
+    if (inputTindakanEl) inputTindakanEl.value = "";
+
+    if (daftarSyaratEl) {
+      daftarSyaratEl.innerHTML = "";
+      if (barisAwal && barisAwal.length) {
+        barisAwal.forEach(function (b) { tambahBarisSyarat(b.fakta, b.nilai); });
+      } else {
+        tambahBarisSyarat("I1", "lambat");
+      }
+    }
+    sinkronVisibilitasFormBuilder();
+  }
+
+  function mulaiEditAturan(idAturan) {
+    var target = KB.aturan.filter(function (r) { return r.id === idAturan; })[0];
+    if (!target) return;
+    idEditAturan = target.id;
+
+    var modeBadge = $("#mode-form-aturan");
+    var kodeSpan = $("#kode-aturan-aktif");
+    var btnBatal = $("#btn-batal-edit");
+    var teksSimpan = $("#teks-simpan-aturan");
+
+    if (modeBadge) {
+      modeBadge.textContent = "MODE UPDATE · " + target.id;
+      modeBadge.classList.add("sedang-edit");
+    }
+    if (kodeSpan) kodeSpan.textContent = target.id;
+    if (btnBatal) btnBatal.hidden = false;
+    if (teksSimpan) teksSimpan.textContent = "Simpan Perubahan " + target.id;
+
+    if (daftarSyaratEl) daftarSyaratEl.innerHTML = "";
+
+    if (apakahKondisiSemuaNormal(target)) {
+      if (jenisLogikaEl) jenisLogikaEl.value = "semua_normal";
+      tambahBarisSyarat("I1", "normal");
+    } else if (target.kondisi && target.kondisi.salahSatu) {
+      if (jenisLogikaEl) jenisLogikaEl.value = "salahSatu";
+      target.kondisi.salahSatu.forEach(function (k) {
+        if (k.fakta) tambahBarisSyarat(k.fakta, k.nilai);
+      });
+    } else if (target.kondisi && target.kondisi.semua) {
+      if (jenisLogikaEl) jenisLogikaEl.value = "semua";
+      target.kondisi.semua.forEach(function (k) {
+        if (k.fakta) tambahBarisSyarat(k.fakta, k.nilai);
+      });
+    } else if (target.kondisi && target.kondisi.fakta) {
+      if (jenisLogikaEl) jenisLogikaEl.value = "semua";
+      tambahBarisSyarat(target.kondisi.fakta, target.kondisi.nilai);
+    } else {
+      if (jenisLogikaEl) jenisLogikaEl.value = "semua";
+      tambahBarisSyarat("I1", "gagal");
+    }
+
+    if (target.hasilkan) {
+      if (jenisAksiThenEl) jenisAksiThenEl.value = "antara";
+      if (inputFaktaAntaraEl) inputFaktaAntaraEl.value = target.hasilkan.fakta;
+      if (inputNilaiAntaraEl) inputNilaiAntaraEl.value = target.hasilkan.nilai;
+      if (inputTindakanEl) inputTindakanEl.value = "";
+    } else {
+      if (jenisAksiThenEl) jenisAksiThenEl.value = "status";
+      if (pilihMakaStatusEl) pilihMakaStatusEl.value = target.maka || "K3";
+      if (inputTindakanEl) inputTindakanEl.value = (target.tindakan || []).join("\n");
+    }
+    if (inputAlasanEl) inputAlasanEl.value = target.alasan || "";
+
+    sinkronVisibilitasFormBuilder();
+    var panelForm = $("#panel-form-aturan");
+    if (panelForm) gulirKe(panelForm, "start");
+    showToast("Mengedit aturan " + target.id + ".");
+  }
+
+  function bukaBuilderDariFaktaSaatIni() {
+    var fakta = ambilFakta();
+    var syaratKasus = [];
+    KB.indikator.forEach(function (ind) {
+      var v = fakta[ind.kode];
+      var pil = ind.pilihan.filter(function (p) { return p.nilai === v; })[0];
+      var idx = ind.pilihan.indexOf(pil);
+      if (pil && idx !== 0 && !pil.normal) {
+        syaratKasus.push({ fakta: ind.kode, nilai: v });
+      }
+    });
+    aktifkanTab("kelola");
+    resetFormAturanKeModeTambah(syaratKasus);
+    var panelForm = $("#panel-form-aturan");
+    if (panelForm) gulirKe(panelForm, "start");
+    if (inputAlasanEl) inputAlasanEl.focus();
+    showToast("Temuan dimuat ke penyusun aturan baru.");
+  }
+
+  var btnBatalEdit = $("#btn-batal-edit");
+  if (btnBatalEdit) {
+    btnBatalEdit.addEventListener("click", function () {
+      resetFormAturanKeModeTambah();
+      showToast("Mode edit dibatalkan.");
+    });
+  }
+
+  var formAturan = $("#form-aturan");
+  if (formAturan) {
+    formAturan.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var kondisi = rakitKondisiDariForm();
+      if (!kondisi) {
+        showToast("Tambahkan minimal satu syarat kondisi yang lengkap.");
+        return;
+      }
+
+      var alasan = inputAlasanEl ? inputAlasanEl.value.trim() : "";
+      if (!alasan) {
+        if (inputAlasanEl) inputAlasanEl.focus();
+        showToast("Dasar alasan teknis pakar wajib diisi.");
+        return;
+      }
+
+      var modeAntara = jenisAksiThenEl && jenisAksiThenEl.value === "antara";
+      var idTarget = idEditAturan || kodeAturanBerikutnya();
+      var aturanBaru = { id: idTarget };
+
+      if (modeAntara) {
+        var kodeFk = inputFaktaAntaraEl ? inputFaktaAntaraEl.value.trim().replace(/\s+/g, "_").toUpperCase() : "";
+        var nilaiFk = inputNilaiAntaraEl ? inputNilaiAntaraEl.value.trim().replace(/\s+/g, "_").toLowerCase() : "";
+        if (!kodeFk || !nilaiFk) {
+          showToast("Kode dan nilai fakta antara wajib diisi.");
+          return;
+        }
+        if (KB.indikator.some(function (i) { return i.kode.toUpperCase() === kodeFk; })) {
+          showToast("Kode fakta antara tidak boleh sama dengan kode indikator I1–I10.");
+          return;
+        }
+        aturanBaru.hasilkan = { fakta: kodeFk, nilai: nilaiFk };
+        aturanBaru.kondisi = kondisi;
+        aturanBaru.alasan = alasan;
+        aturanBaru.tindakan = [];
+      } else {
+        aturanBaru.maka = pilihMakaStatusEl ? pilihMakaStatusEl.value : "K3";
+        aturanBaru.kondisi = kondisi;
+        aturanBaru.alasan = alasan;
+        aturanBaru.tindakan = (inputTindakanEl ? inputTindakanEl.value : "")
+          .split(/\r?\n/)
+          .map(function (s) { return s.trim(); })
+          .filter(Boolean);
+      }
+
+      if (idEditAturan) {
+        var idx = KB.aturan.findIndex(function (r) { return r.id === idEditAturan; });
+        if (idx >= 0) KB.aturan[idx] = aturanBaru;
+        showToast("Aturan " + idTarget + " berhasil diperbarui.");
+      } else {
+        KB.aturan.push(aturanBaru);
+        showToast("Aturan baru " + idTarget + " berhasil ditambahkan ke basis pengetahuan.");
+      }
+
+      simpanKustomisasiKB();
+      segarkanPascaPerubahanKB();
+      resetFormAturanKeModeTambah();
+    });
+  }
+
+  // ---------- Render Daftar Kelola Aturan & Sumber ----------
+  function renderPanelKelola() {
+    var jmlEl = $("#jumlah-aturan-kelola");
+    if (jmlEl) jmlEl.textContent = String(KB.aturan.length);
+
+    var statusKbEl = $("#status-penyimpanan-kb");
+    if (statusKbEl) {
+      var jmlBaru = KB.aturan.filter(function (r) { return statusAsalAturan(r) === "baru"; }).length;
+      var jmlUbah = KB.aturan.filter(function (r) { return statusAsalAturan(r) === "diperbarui"; }).length;
+      if (apakahKustomisasiAktif()) {
+        statusKbEl.innerHTML = '<i class="ri-checkbox-circle-line"></i> <b>' + KB.aturan.length + ' aturan aktif</b> — ' +
+          jmlBaru + ' aturan baru &amp; ' + jmlUbah + ' aturan diperbarui (tersimpan otomatis di peramban).';
+      } else {
+        statusKbEl.innerHTML = '<i class="ri-database-2-line"></i> <b>' + KB.aturan.length + ' aturan aktif</b> — menggunakan basis pengetahuan bawaan standar.';
+      }
+    }
+
+    var wadahList = $("#daftar-kelola-aturan");
+    if (wadahList) {
+      var q = kataCariAturan.toLowerCase();
+      var terfilter = KB.aturan.filter(function (r) {
+        var asal = statusAsalAturan(r);
+        if (filterAturanAktif === "antara" && !r.hasilkan) return false;
+        if (filterAturanAktif === "kustom" && asal === "bawaan") return false;
+        if (["K1", "K2", "K3", "K4"].indexOf(filterAturanAktif) >= 0 && r.maka !== filterAturanAktif) return false;
+        if (!q) return true;
+        var teks = (r.id + " " + MESIN.teksAturan(r, KB) + " " + r.alasan + " " + (r.tindakan || []).join(" ")).toLowerCase();
+        return teks.indexOf(q) >= 0;
+      });
+
+      if (terfilter.length === 0) {
+        wadahList.innerHTML = '<p class="kosong-riwayat">Tidak ada aturan yang cocok dengan filter pencarian.</p>';
+      } else {
+        wadahList.innerHTML = terfilter.map(function (r) {
+          var asal = statusAsalAturan(r);
+          var badgeAsal = asal === "baru"
+            ? '<span class="badge-asal baru">Aturan Baru</span>'
+            : (asal === "diperbarui" ? '<span class="badge-asal diubah">Diperbarui</span>' : '<span class="badge-asal">Bawaan</span>');
+          var lencanaMaka = r.hasilkan
+            ? '<span class="label abu"><i class="ri-git-branch-line"></i> ' + esc(r.hasilkan.fakta + " = " + r.hasilkan.nilai) + "</span>"
+            : labelStatus(KB.kesimpulan[r.maka]);
+          var kalimat = apakahKondisiSemuaNormal(r)
+            ? "IF semua indikator normal THEN " + r.maka
+            : MESIN.teksAturan(r, KB);
+          var infoTindakan = (r.tindakan && r.tindakan.length)
+            ? '<div class="kelola-rule-actions-note"><i class="ri-checkbox-line"></i> ' + r.tindakan.length + " rekomendasi tindakan: " + esc(r.tindakan.join(" · ")) + "</div>"
+            : "";
+
+          var btnEkstra = "";
+          if (asal === "baru") {
+            btnEkstra = '<button type="button" class="btn-aksi-tabel bahaya" data-hapus-aturan="' + esc(r.id) + '">' +
+              '<i class="ri-delete-bin-line"></i> Hapus</button>';
+          } else if (asal === "diperbarui") {
+            btnEkstra = '<button type="button" class="btn-aksi-tabel" data-pulih-aturan="' + esc(r.id) + '">' +
+              '<i class="ri-refresh-line"></i> Pulihkan</button>';
+          }
+
+          return '<div class="kelola-rule-item' + (idEditAturan === r.id ? " sedang-diedit" : "") + '">' +
+            '<div class="kelola-rule-top">' +
+              '<div class="kelola-rule-badges">' +
+                '<span class="aturan-id-pill">' + esc(r.id) + '</span>' +
+                lencanaMaka +
+                badgeAsal +
+              '</div>' +
+              '<div class="kelola-rule-btns">' +
+                '<button type="button" class="btn-aksi-tabel" data-edit-aturan="' + esc(r.id) + '"><i class="ri-edit-2-line"></i> Edit</button>' +
+                btnEkstra +
+              '</div>' +
+            '</div>' +
+            '<code class="kelola-rule-code">' + esc(kalimat) + '</code>' +
+            '<p class="kelola-rule-reason">' + esc(r.alasan) + '</p>' +
+            infoTindakan +
+          '</div>';
+        }).join("");
+      }
+    }
+
+    var listSumberKelola = $("#daftar-kelola-sumber");
+    if (listSumberKelola) {
+      listSumberKelola.innerHTML = KB.sumber.map(function (s, idx) {
+        var adalahBawaan = SUMBER_BAWAAN.indexOf(s) >= 0;
+        return '<li class="kelola-sumber-item">' +
+          '<span>' + esc(s) + '</span>' +
+          (adalahBawaan ? "" : '<button type="button" class="btn-aksi-tabel bahaya" data-hapus-sumber="' + idx + '" title="Hapus sumber ini"><i class="ri-delete-bin-line"></i></button>') +
+        '</li>';
+      }).join("");
+    }
+  }
+
+  var daftarKelolaEl = $("#daftar-kelola-aturan");
+  if (daftarKelolaEl) {
+    daftarKelolaEl.addEventListener("click", function (e) {
+      var btnEdit = e.target.closest("[data-edit-aturan]");
+      if (btnEdit) {
+        mulaiEditAturan(btnEdit.getAttribute("data-edit-aturan"));
+        renderPanelKelola();
+        return;
+      }
+      var btnHapus = e.target.closest("[data-hapus-aturan]");
+      if (btnHapus) {
+        var rid = btnHapus.getAttribute("data-hapus-aturan");
+        if (!window.confirm("Hapus aturan tambahan " + rid + " dari basis pengetahuan?")) return;
+        KB.aturan = KB.aturan.filter(function (r) { return r.id !== rid; });
+        if (idEditAturan === rid) resetFormAturanKeModeTambah();
+        simpanKustomisasiKB();
+        segarkanPascaPerubahanKB();
+        showToast("Aturan " + rid + " telah dihapus.");
+        return;
+      }
+      var btnPulih = e.target.closest("[data-pulih-aturan]");
+      if (btnPulih) {
+        var pid = btnPulih.getAttribute("data-pulih-aturan");
+        if (!MAP_ATURAN_BAWAAN[pid]) return;
+        var idx = KB.aturan.findIndex(function (r) { return r.id === pid; });
+        if (idx >= 0) KB.aturan[idx] = JSON.parse(MAP_ATURAN_BAWAAN[pid]);
+        if (idEditAturan === pid) resetFormAturanKeModeTambah();
+        simpanKustomisasiKB();
+        segarkanPascaPerubahanKB();
+        showToast("Aturan " + pid + " dikembalikan ke versi bawaan.");
+      }
+    });
+  }
+
+  var filterGrupEl = $("#filter-aturan-grup");
+  if (filterGrupEl) {
+    filterGrupEl.addEventListener("click", function (e) {
+      var pill = e.target.closest("[data-filter-aturan]");
+      if (!pill) return;
+      filterAturanAktif = pill.getAttribute("data-filter-aturan");
+      $$("#filter-aturan-grup .filter-pill").forEach(function (b) {
+        b.classList.toggle("aktif", b === pill);
+      });
+      renderPanelKelola();
+    });
+  }
+
+  var pencariAturanEl = $("#pencarian-aturan");
+  if (pencariAturanEl) {
+    pencariAturanEl.addEventListener("input", function () {
+      kataCariAturan = pencariAturanEl.value.trim();
+      renderPanelKelola();
+    });
+  }
+
+  var formSumber = $("#form-sumber");
+  var inputSumberBaru = $("#input-sumber-baru");
+  if (formSumber && inputSumberBaru) {
+    formSumber.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var teks = inputSumberBaru.value.trim();
+      if (!teks) {
+        inputSumberBaru.focus();
+        showToast("Tuliskan catatan sumber pengetahuan terlebih dahulu.");
+        return;
+      }
+      KB.sumber.push(teks);
+      inputSumberBaru.value = "";
+      simpanKustomisasiKB();
+      segarkanTampilanKB();
+      showToast("Sumber pengetahuan baru ditambahkan.");
+    });
+  }
+
+  var listSumberKelolaEl = $("#daftar-kelola-sumber");
+  if (listSumberKelolaEl) {
+    listSumberKelolaEl.addEventListener("click", function (e) {
+      var btn = e.target.closest("[data-hapus-sumber]");
+      if (!btn) return;
+      var idx = parseInt(btn.getAttribute("data-hapus-sumber"), 10);
+      if (isNaN(idx) || idx < 0 || idx >= KB.sumber.length) return;
+      KB.sumber.splice(idx, 1);
+      simpanKustomisasiKB();
+      segarkanTampilanKB();
+      showToast("Sumber pengetahuan dihapus.");
+    });
+  }
+
+  // ---------- Ekspor JS / JSON, Impor JSON, & Reset Bawaan ----------
+  function unduhBerkasTeks(isi, namaBerkas, mime) {
+    var url = URL.createObjectURL(new Blob([isi], { type: mime || "text/plain;charset=utf-8" }));
+    var a = document.createElement("a");
+    a.href = url;
+    a.download = namaBerkas;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+  }
+
+  var btnUnduhJs = $("#btn-unduh-kb-js");
+  if (btnUnduhJs) {
+    btnUnduhJs.addEventListener("click", function () {
+      var isiJs =
+        "/*\n" +
+        " * KOMPAK — Basis Pengetahuan (Laboratorium Pemrograman)\n" +
+        " * Diperbarui melalui Fasilitas Akuisisi Pengetahuan pada " + waktuCsv(new Date()) + "\n" +
+        " */\n" +
+        "(function (root) {\n" +
+        '  "use strict";\n\n' +
+        "  var KB = " + JSON.stringify({
+          indikator: KB.indikator,
+          kesimpulan: KB.kesimpulan,
+          belumDisimpulkan: KB.belumDisimpulkan,
+          aturan: KB.aturan,
+          sumber: KB.sumber
+        }, null, 2) + ";\n\n" +
+        '  if (typeof module !== "undefined" && module.exports) { module.exports = KB; }\n' +
+        "  else { root.KOMPAK_KB = KB; }\n" +
+        "})(this);\n";
+      unduhBerkasTeks(isiJs, "basis-pengetahuan.js", "application/javascript;charset=utf-8");
+      showToast("Berkas basis-pengetahuan.js terbaru berhasil diunduh.");
+    });
+  }
+
+  var btnEksporJson = $("#btn-ekspor-kb-json");
+  if (btnEksporJson) {
+    btnEksporJson.addEventListener("click", function () {
+      var payload = JSON.stringify({
+        aplikasi: "KOMPAK",
+        versi: 1,
+        dieksporPada: new Date().toISOString(),
+        aturan: KB.aturan,
+        sumber: KB.sumber
+      }, null, 2);
+      unduhBerkasTeks(payload, "kompak-basis-pengetahuan.json", "application/json;charset=utf-8");
+      showToast("Basis pengetahuan berhasil diekspor ke JSON.");
+    });
+  }
+
+  var btnImporJson = $("#btn-impor-kb-json");
+  var inputImporKb = $("#input-impor-kb");
+  if (btnImporJson && inputImporKb) {
+    btnImporJson.addEventListener("click", function () { inputImporKb.click(); });
+    inputImporKb.addEventListener("change", function () {
+      var file = inputImporKb.files && inputImporKb.files[0];
+      if (!file) return;
+      var reader = new FileReader();
+      reader.onload = function () {
+        try {
+          var data = JSON.parse(String(reader.result || ""));
+          if (!data || !Array.isArray(data.aturan) || data.aturan.length === 0) {
+            throw new Error("Format berkas JSON tidak memiliki daftar aturan yang sah.");
+          }
+          var sahSemua = data.aturan.every(function (r) {
+            return r && typeof r.id === "string" && r.kondisi && (r.maka || r.hasilkan);
+          });
+          if (!sahSemua) throw new Error(" Struktur salah satu aturan tidak lengkap.");
+          KB.aturan = data.aturan;
+          if (Array.isArray(data.sumber) && data.sumber.length > 0) KB.sumber = data.sumber;
+          simpanKustomisasiKB();
+          resetFormAturanKeModeTambah();
+          segarkanPascaPerubahanKB();
+          showToast("Berhasil mengimpor " + KB.aturan.length + " aturan.");
+        } catch (err) {
+          showToast("Gagal impor JSON: " + err.message);
+        }
+        inputImporKb.value = "";
+      };
+      reader.readAsText(file);
+    });
+  }
+
+  var btnResetKb = $("#btn-reset-kb");
+  if (btnResetKb) {
+    btnResetKb.addEventListener("click", function () {
+      if (!apakahKustomisasiAktif()) {
+        showToast("Basis pengetahuan sudah berada pada kondisi bawaan.");
+        return;
+      }
+      if (!window.confirm("Kembalikan seluruh aturan dan sumber pengetahuan ke kondisi bawaan awal?")) return;
+      KB.aturan = JSON.parse(JSON.stringify(ATURAN_BAWAAN));
+      KB.sumber = JSON.parse(JSON.stringify(SUMBER_BAWAAN));
+      simpanKustomisasiKB();
+      resetFormAturanKeModeTambah();
+      segarkanPascaPerubahanKB();
+      showToast("Basis pengetahuan dikembalikan ke bawaan awal.");
+    });
+  }
+
+  function segarkanTampilanKB() {
+    renderTabelBasis();
+    renderPanelKelola();
+    $$("#daftar-syarat-if .syarat-fakta").forEach(function (sel) {
+      var cur = sel.value;
+      sel.innerHTML = opsiSelectFakta(cur);
+    });
+  }
+
+  function segarkanPascaPerubahanKB() {
+    hitungNilaiParah();
+    segarkanTampilanKB();
+    tampilkanPengujian();
+    if (terakhir === null) {
+      kosongkanHasil();
+    } else {
+      var warnBasi = $("#peringatan-basi");
+      var isiHasil = $("#isi-hasil");
+      if (warnBasi) warnBasi.hidden = false;
+      if (isiHasil) isiHasil.classList.add("basi");
+    }
+  }
+
+  resetFormAturanKeModeTambah();
+  segarkanTampilanKB();
 
   // ---------- Tab Pengujian (Akurasi & Skenario Uji) ----------
   function tampilkanPengujian() {
