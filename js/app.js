@@ -62,7 +62,7 @@
     I6: "ri-hard-drive-2-line",
     I7: "ri-code-box-line",
     I8: "ri-terminal-box-line",
-    I9: "ri-server-line",
+    I9: "ri-code-s-slash-line",
     I10: "ri-file-shield-2-line"
   };
 
@@ -96,7 +96,7 @@
   }
 
   // Cadangan basis pengetahuan bawaan & pemulihan kustomisasi dari localStorage
-  var KUNCI_STORAGE_KB = "kompak_kb_kustom_v1";
+  var KUNCI_STORAGE_KB = "kompak_kb_kustom_v2";
   var ATURAN_BAWAAN = JSON.parse(JSON.stringify(KB.aturan));
   var SUMBER_BAWAAN = JSON.parse(JSON.stringify(KB.sumber));
   var MAP_ATURAN_BAWAAN = {};
@@ -292,7 +292,7 @@
       id: "fase3",
       nama: "Fase 3: Software Pemrograman & Keamanan",
       ikon: "ri-code-s-slash-line",
-      deskripsi: "VS Code & ekstensi, compiler/runtime (Python, C++, Java, JS), XAMPP, serta pemindaian antivirus.",
+      deskripsi: "VS Code & ekstensi, compiler/runtime (Python, C++, Java, JS), NetBeans IDE, serta pemindaian antivirus.",
       kodes: ["I7", "I8", "I9", "I10"]
     }
   ];

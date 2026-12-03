@@ -1,6 +1,6 @@
 # KOMPAK — Komputer Praktikum Analisis Kelayakan
 
-Sistem pakar berbasis web untuk menentukan **kelayakan komputer laboratorium pemrograman sebelum praktikum** (VS Code, Python, C++, Java, JavaScript, dan XAMPP).
+Sistem pakar berbasis web untuk menentukan **kelayakan komputer laboratorium pemrograman sebelum praktikum** (VS Code, Python, C++, Java, JavaScript, dan NetBeans IDE).
 Asisten lab mengisi 10 indikator hasil pengamatan; sistem menarik kesimpulan dengan **forward chaining**
 atas 18 aturan IF–THEN bawaan (16 aturan kesimpulan dan 2 aturan fakta antara), menampilkan aturan pendukung dan tindakan yang disarankan, serta menyediakan **Fasilitas Kelola Pengetahuan** untuk menambah maupun memperbarui aturan langsung dari antarmuka web.
 
@@ -80,7 +80,7 @@ Basis pengetahuan dipisah dari mesin inferensi: untuk menambah atau mengubah atu
 | I6 | Kesehatan penyimpanan (CrystalDiskInfo) | Baik / Peringatan / Buruk |
 | I7 | VS Code dan ekstensi | Normal / Ekstensi kurang / Tidak terpasang atau error |
 | I8 | Compiler/runtime bahasa (Python, g++, JDK, Node.js) | Berjalan / Tidak dikenali di terminal (PATH) / Tidak terpasang |
-| I9 | XAMPP (Apache dan MySQL) | Tidak dipakai hari ini / Berjalan normal / Port bentrok / Gagal dijalankan |
+| I9 | NetBeans IDE (Java / PBO) | Tidak dipakai hari ini / Berjalan normal / Lambat atau JDK belum terhubung / Gagal dijalankan atau tidak terpasang |
 | I10 | Antivirus | Bersih / Terdeteksi ancaman |
 
 ### Kesimpulan (keluaran)
@@ -106,12 +106,12 @@ Basis pengetahuan dipisah dari mesin inferensi: untuk menambah atau mengubah atu
 | R7 | I10 = Terdeteksi | K3 |
 | R8 | SPEK = kurang AND I1 = Lambat | K4 |
 | R9 | SPEK = kurang AND I1 = Normal | K2 |
-| R10 | I7 = Ekstensi kurang OR I8 = PATH OR I9 = Port bentrok | K2 |
+| R10 | I7 = Ekstensi kurang OR I8 = PATH OR I9 = Lambat/JDK belum terhubung | K2 |
 | R11 | I2 = Panas/berisik OR I3 = Bergaris OR I4 = Sebagian | K2 |
-| R12 | Semua indikator normal (XAMPP boleh tidak dipakai atau berjalan) | K1 |
+| R12 | Semua indikator normal (NetBeans IDE boleh tidak dipakai atau berjalan) | K1 |
 | R13 | I5 = Kurang OR I6 = Peringatan | SPEK = kurang (fakta antara) |
 | R14 | I7 = Ekstensi kurang AND I8 = PATH | KONFIG_SW = belum_siap (fakta antara) |
-| R15 | KONFIG_SW = belum_siap AND I9 = Port bentrok | K3 |
+| R15 | KONFIG_SW = belum_siap AND I9 = Lambat/JDK belum terhubung | K3 |
 | R16 | I2 = Panas/berisik AND I1 = Lambat | K3 |
 | R17 | SPEK = kurang AND I2 = Panas/berisik | K4 |
 | R18 | I3 = Bergaris AND I4 = Sebagian | K3 |
@@ -130,7 +130,7 @@ Basis pengetahuan dipisah dari mesin inferensi: untuk menambah atau mengubah atu
 
 | No | Jenis | Masukan (lainnya normal) | Diharapkan | Hasil sistem | Status |
 |---|---|---|---|---|---|
-| S1 | Umum | Semua normal, XAMPP berjalan | K1 (R12) | K1 (R12) | Sesuai |
+| S1 | Umum | Semua normal, NetBeans berjalan | K1 (R12) | K1 (R12) | Sesuai |
 | S2 | Umum | I8 = Tidak dikenali di terminal (PATH) | K2 (R10) | K2 (R10) | Sesuai |
 | S3 | Umum | I1 = Gagal | K3 (R1) | K3 (R1) | Sesuai |
 | S4 | Umum | I8 = Tidak terpasang | K3 (R5) | K3 (R5) | Sesuai |

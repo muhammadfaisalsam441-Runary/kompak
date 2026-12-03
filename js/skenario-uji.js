@@ -25,7 +25,7 @@
   }
 
   var skenario = [
-    { id: "S1", jenis: "Umum", uraian: "Semua normal, XAMPP berjalan",
+    { id: "S1", jenis: "Umum", uraian: "Semua normal, NetBeans berjalan",
       fakta: dengan({ I9: "berjalan" }), harapan: { valid: true, status: "K1", aturan: ["R12"] } },
     { id: "S2", jenis: "Umum", uraian: "I8 = Tidak dikenali di terminal (PATH)",
       fakta: dengan({ I8: "path" }), harapan: { valid: true, status: "K2", aturan: ["R10"] } },
@@ -45,8 +45,8 @@
       fakta: dengan({ I8: undefined }), harapan: { valid: false } },
     { id: "S10", jenis: "Tidak valid", uraian: "I1 = \"rusak_parah\" (di luar pilihan)",
       fakta: dengan({ I1: "rusak_parah" }), harapan: { valid: false } },
-    { id: "S11", jenis: "Revisi R14–R15", uraian: "I7 = Ekstensi kurang, I8 = PATH, I9 = Port bentrok",
-      fakta: dengan({ I7: "ekstensi_kurang", I8: "path", I9: "port_bentrok" }), harapan: { valid: true, status: "K3", aturan: ["R15"] } },
+    { id: "S11", jenis: "Revisi R14–R15", uraian: "I7 = Ekstensi kurang, I8 = PATH, I9 = NetBeans lambat / JDK belum terhubung",
+      fakta: dengan({ I7: "ekstensi_kurang", I8: "path", I9: "lambat_konfig" }), harapan: { valid: true, status: "K3", aturan: ["R15"] } },
     { id: "S12", jenis: "Revisi R16", uraian: "I1 = Lambat, I2 = Panas atau berisik",
       fakta: dengan({ I1: "lambat", I2: "panas" }), harapan: { valid: true, status: "K3", aturan: ["R16"] } },
     { id: "S13", jenis: "Revisi R17", uraian: "I5 = RAM < 8 GB, I2 = Panas atau berisik",

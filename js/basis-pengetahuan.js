@@ -21,7 +21,7 @@
  * kerja yang lalu dipakai aturan lain (inilah rantai forward chaining).
  *
  * Pilihan pertama setiap indikator adalah kondisi NORMAL. Pilihan lain
- * yang juga normal diberi tanda `normal: true` (contoh: XAMPP berjalan).
+ * yang juga normal diberi tanda `normal: true` (contoh: NetBeans berjalan).
  */
 (function (root) {
   "use strict";
@@ -67,12 +67,12 @@
         { nilai: "berjalan", label: "Berjalan" },
         { nilai: "path", label: "Tidak dikenali di terminal (PATH)" },
         { nilai: "tidak_terpasang", label: "Tidak terpasang" } ] },
-    { kode: "I9", nama: "XAMPP (Apache dan MySQL)", petunjuk: "Hanya untuk praktikum PHP/MySQL: jalankan dari XAMPP Control Panel.",
+    { kode: "I9", nama: "NetBeans IDE (Java / PBO)", petunjuk: "Hanya untuk praktikum Java/PBO: buka Apache NetBeans IDE dan coba build proyek contoh.",
       pilihan: [
         { nilai: "tidak_dipakai", label: "Tidak dipakai hari ini" },
         { nilai: "berjalan", label: "Berjalan normal", normal: true },
-        { nilai: "port_bentrok", label: "Port bentrok" },
-        { nilai: "gagal", label: "Gagal dijalankan" } ] },
+        { nilai: "lambat_konfig", label: "Lambat / JDK belum terhubung" },
+        { nilai: "gagal", label: "Gagal dijalankan / tidak terpasang" } ] },
     { kode: "I10", nama: "Antivirus", petunjuk: "Jalankan pemindaian cepat.",
       pilihan: [
         { nilai: "bersih", label: "Bersih" },
@@ -122,8 +122,8 @@
       alasan: "Alat utama pemrograman (VS Code atau compiler/runtime) tidak tersedia.",
       tindakan: ["Pasang ulang VS Code atau compiler/runtime yang dipakai (Python, MinGW g++, JDK, Node.js)."] },
     { id: "R6", maka: "K3", kondisi: f("I9", "gagal"),
-      alasan: "XAMPP gagal dijalankan, praktikum PHP/MySQL tidak bisa berjalan.",
-      tindakan: ["Periksa log XAMPP, lalu perbaiki atau pasang ulang Apache/MySQL."] },
+      alasan: "NetBeans IDE gagal dijalankan atau tidak terpasang, sehingga praktikum Java/PBO tidak bisa berjalan.",
+      tindakan: ["Periksa pemasangan JDK dan konfigurasi netbeans.conf, lalu perbaiki atau pasang ulang NetBeans IDE."] },
     { id: "R7", maka: "K3", kondisi: f("I10", "terdeteksi"),
       alasan: "Antivirus mendeteksi ancaman.",
       tindakan: ["Putuskan dari jaringan, karantina ancaman, lalu pindai ulang."] },
@@ -133,15 +133,15 @@
     { id: "R9", maka: "K2", kondisi: { semua: [ f("SPEK", "kurang"), f("I1", "normal") ] },
       alasan: "Spesifikasi mulai kurang, tetapi kinerja booting masih normal.",
       tindakan: ["Tutup aplikasi berat saat praktikum; masukkan ke daftar calon peremajaan."] },
-    { id: "R10", maka: "K2", kondisi: { salahSatu: [f("I7", "ekstensi_kurang"), f("I8", "path"), f("I9", "port_bentrok")] },
+    { id: "R10", maka: "K2", kondisi: { salahSatu: [f("I7", "ekstensi_kurang"), f("I8", "path"), f("I9", "lambat_konfig")] },
       alasan: "Masalah konfigurasi perangkat lunak yang bisa diperbaiki asisten dalam beberapa menit.",
-      tindakan: ["Pasang ekstensi VS Code yang kurang, tambahkan folder compiler ke PATH, atau ubah port Apache/MySQL yang bentrok."] },
+      tindakan: ["Pasang ekstensi VS Code yang kurang, tambahkan folder compiler ke PATH, atau arahkan JDK dan bersihkan cache NetBeans IDE."] },
     { id: "R11", maka: "K2", kondisi: { salahSatu: [f("I2", "panas"), f("I3", "bergaris"), f("I4", "sebagian")] },
       alasan: "Ada gangguan ringan pada suhu, monitor, atau perangkat masukan.",
       tindakan: ["Bersihkan debu kipas, rapikan kabel monitor, dan catat perangkat masukan yang perlu diganti."] }
   ];
 
-  // R12: semua indikator normal. Untuk XAMPP, "tidak dipakai" dan "berjalan" sama-sama normal.
+  // R12: semua indikator normal. Untuk NetBeans IDE, "tidak dipakai" dan "berjalan" sama-sama normal.
   aturan.push({
     id: "R12", maka: "K1",
     kondisi: { semua: indikator.map(function (i) {
@@ -157,11 +157,11 @@
   // Diletakkan sebelum aturan fakta antara (R13, R14) agar rantai 2 siklus terlihat jelas di jejak inferensi.
   aturan.push({
     id: "R15", maka: "K3",
-    kondisi: { semua: [f("KONFIG_SW", "belum_siap"), f("I9", "port_bentrok")] },
-    alasan: "Lingkungan perangkat lunak praktikum belum terkonfigurasi menyeluruh (VS Code, PATH compiler, dan port XAMPP bermasalah sekaligus), sehingga akan menghambat jalannya kelas bila dipaksakan.",
+    kondisi: { semua: [f("KONFIG_SW", "belum_siap"), f("I9", "lambat_konfig")] },
+    alasan: "Lingkungan perangkat lunak praktikum belum terkonfigurasi menyeluruh (VS Code, PATH compiler, dan koneksi JDK/NetBeans bermasalah sekaligus), sehingga akan menghambat jalannya kelas bila dipaksakan.",
     tindakan: [
       "Pindahkan praktikan sementara ke PC cadangan.",
-      "Lakukan penyiapan ulang lingkungan praktikum (ekstensi VS Code, variabel PATH, dan konfigurasi port XAMPP)."
+      "Lakukan penyiapan ulang lingkungan praktikum (ekstensi VS Code, variabel PATH, dan konfigurasi JDK pada NetBeans IDE)."
     ]
   });
 
