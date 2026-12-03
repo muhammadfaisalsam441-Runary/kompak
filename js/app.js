@@ -781,19 +781,15 @@
     }
     html += '</div>';
 
-    // 3. Tindakan yang Disarankan (Checklist Interaktif)
+    // 3. Tindakan yang Disarankan
     html += '<div class="bagian bagian-tindakan">' +
-      '<div class="bagian-head-row">' +
-        '<h3><i class="ri-checkbox-line"></i> TINDAKAN YANG DISARANKAN</h3>' +
-        '<span class="tindakan-progress" id="tindakan-progress">0/' + h.tindakan.length + ' selesai</span>' +
-      '</div>' +
+      '<h3><i class="ri-list-check-2"></i> TINDAKAN YANG DISARANKAN</h3>' +
       '<ul class="tindakan">' +
-        h.tindakan.map(function (t, idx) {
-          return '<li><label class="tindakan-check-label">' +
-            '<input type="checkbox" class="tindakan-cb" data-idx="' + idx + '">' +
-            '<span class="tindakan-box" aria-hidden="true"><i class="ri-check-line"></i></span>' +
+        h.tindakan.map(function (t) {
+          return '<li class="tindakan-item">' +
+            '<i class="ri-arrow-right-s-line tindakan-bullet" aria-hidden="true"></i>' +
             '<span class="tindakan-text">' + esc(t) + '</span>' +
-          '</label></li>';
+          '</li>';
         }).join("") +
       '</ul></div>';
 
@@ -894,16 +890,6 @@
   // Delegasi Klik & Checklist pada Panel Hasil
   var panelHasil = $("#hasil");
   if (panelHasil) {
-    panelHasil.addEventListener("change", function (e) {
-      if (!e.target.classList.contains("tindakan-cb")) return;
-      var li = e.target.closest("li");
-      if (li) li.classList.toggle("selesai", e.target.checked);
-      var all = $$("#isi-hasil .tindakan-cb");
-      var done = all.filter(function (c) { return c.checked; }).length;
-      var progEl = $("#tindakan-progress");
-      if (progEl) progEl.textContent = done + "/" + all.length + " selesai";
-    });
-
     panelHasil.addEventListener("click", function (e) {
       var fokus = e.target.closest("[data-fokus]");
       if (fokus) { fokusKartu(fokus.dataset.fokus); return; }
